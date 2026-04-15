@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Result Card Generator</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-grad-1: #e0eafc;
+            --bg-grad-2: #cfdef3;
+            --card-bg: rgba(255, 255, 255, 0.65);
+            --card-border: rgba(255, 255, 255, 0.5);
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --input-bg: rgba(255, 255, 255, 0.8);
+            --input-border: #cbd5e1;
+            --table-border: #e2e8f0;
+            --shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+        }
+
+        body.dark {
+            --bg-grad-1: #0f172a;
+            --bg-grad-2: #1e293b;
+            --card-bg: rgba(30, 41, 59, 0.75);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-hover: #818cf8;
+            --input-bg: rgba(15, 23, 42, 0.8);
+            --input-border: #334155;
+            --table-border: #334155;
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto 30px;
+            padding: 0 10px;
+        }
+
+        .header-top h2 {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(90deg, #4f46e5, #ec4899);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .toggle-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            color: var(--text-main);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.15);
+        }
+
+        .container {
+            display: flex;
+            gap: 30px;
+            max-width: 1400px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+        }
+
+        .panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--card-border);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            flex: 1;
+            min-width: 400px;
+        }
+
+        /* Form Styles */
+        h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--primary);
+            font-weight: 600;
+            border-bottom: 2px solid var(--primary);
+            display: inline-block;
+            padding-bottom: 4px;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid var(--input-border);
+            border-radius: 12px;
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        input[type="file"] {
+            padding: 9px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 15px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--table-border);
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--table-border);
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.05);
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        body.dark th { background: rgba(255, 255, 255, 0.05); }
+
+        td input {
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        /* Buttons */
+        .btn-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+        .btn-secondary { background: var(--card-border); color: var(--text-main); border: 1px solid var(--input-border); }
+        .btn-secondary:hover { background: rgba(0,0,0,0.1); }
+        body.dark .btn-secondary:hover { background: rgba(255,255,255,0.1); }
+
+        .remove-btn {
+            background: var(--danger);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+        .remove-btn:hover { background: var(--danger-hover); }
+
+        .add-btn {
+            background: transparent;
+            color: var(--primary);
+            border: 2px dashed var(--primary);
+            width: 100%;
+            margin-bottom: 25px;
+            padding: 12px;
+        }
+        .add-btn:hover { background: rgba(79, 70, 229, 0.1); }
+
+        /* Result Card Layout */
+        .result-wrapper {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            color: #000; /* Always black text for printing */
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            position: relative;
+        }
+        body.dark .result-wrapper {
+            background: #fff; /* Ensure it stays white in dark mode for generation */
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .logo-preview, .photo-preview {
+            width: 90px;
+            height: 90px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .school-det h2 {
+            font-size: 26px;
+            color: #1e293b;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .school-det p { color: #64748b; font-size: 14px; }
+
+        hr {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #cbd5e1, transparent);
+            margin: 20px 0;
+        }
+
+        .student-det {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .student-det p { font-size: 15px; color: #334155; }
+        .student-det span { font-weight: 600; color: #0f172a; border-bottom: 1px solid #e2e8f0; display: inline-block; padding-bottom: 2px; min-width: 100px; }
+
+        .result-table {
+            width: 100%;
+            margin-bottom: 25px;
+        }
+
+        .result-table th { background: #f1f5f9; color: #1e293b; text-transform: uppercase; font-size: 13px; }
+        .result-table td { color: #334155; font-size: 15px; }
+        .result-table th, .result-table td { border-color: #cbd5e1; padding: 10px; }
+
+        .summary-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            font-size: 16px;
+        }
+        .summary-box span { font-weight: 700; color: #0f172a; font-size: 18px; }
+
+        .footer-det {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 40px;
+        }
+
+        .remarks-text { flex: 1; font-style: italic; color: #475569; }
+        .signature { text-align: center; width: 150px; }
+        .signature-line { border-bottom: 1px solid #000; height: 30px; margin-bottom: 5px; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        body.dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header-top">
+        <h2>🎓 Smart Result Card Generator</h2>
+        <button class="toggle-btn" onclick="toggleDark()">
+            <svg id="theme-icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            <span id="theme-text">Dark Mode</span>
+        </button>
+    </div>
+
+    <div class="container">
+
+        <!-- DATA FORM PANEL -->
+        <div class="panel">
+            <h3>🏫 School Information</h3>
+            <div class="input-group">
+                <input id="inSchoolName" class="full-width" placeholder="School Name" value="Greenwood High School">
+                <input id="inSchoolAddress" class="full-width" placeholder="School Address" value="123 Education Ave, NY">
+                <div>
+                    <label style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; display: block;">School Logo</label>
+                    <input type="file" id="logoInput" accept="image/*">
+                </div>
+            </div>
+
+            <h3>👨‍🎓 Student Details</h3>
+            <div class="input-group">
+                <input id="inStudentName" placeholder="Student Name" value="John Doe">
+                <input id="inRoll" placeholder="Roll No." value="101A">
+                <input id="inClass" placeholder="Class" value="10th Grade">
+                <input id="inSection" placeholder="Section" value="A">
+                <div class="full-width">
+                    <label style="font-size: 13px; color: var(--text-muted); margin-bottom: 5px; display: block;">Student Photo</label>
+                    <input type="file" id="photoInput" accept="image/*">
+                </div>
+            </div>
+
+            <h3>📚 Subjects & Marks</h3>
+            <table id="subjectsTable">
+                <tr>
+                    <th>Subject Name</th>
+                    <th style="width: 25%">Marks Obtd</th>
+                    <th style="width: 25%">Total Marks</th>
+                    <th style="width: 60px"></th>
+                </tr>
+            </table>
+
+            <button class="add-btn" onclick="addSubject()">+ Add New Subject</button>
+
+            <h3>📝 Final Remarks</h3>
+            <div class="input-group">
+                <input id="inRemarks" class="full-width" placeholder="e.g., Excellent performance, keep it up!" value="Excellent performance, keep it up!">
+            </div>
+
+            <div class="btn-container">
+                <button class="btn-primary" onclick="generateResult()">✨ Generate Result</button>
+                <button class="btn-secondary" onclick="saveData()">💾 Save Draft</button>
+                <button class="btn-secondary" onclick="loadData()">📂 Load Draft</button>
+                <button class="btn-primary" style="background: #10b981;" onclick="downloadCard()">⬇️ Download Card</button>
+            </div>
+        </div>
+
+        <!-- PREVIEW PANEL -->
+        <div class="panel" style="display: flex; flex-direction: column; align-items: center; overflow-x: auto;">
+            
+            <div class="result-wrapper" id="resultCard">
+                <div class="card-header">
+                    <img id="outLogo" class="logo-preview" src="" alt="Logo">
+                    <div class="school-det">
+                        <h2 id="outSchool">Greenwood High School</h2>
+                        <p id="outAddress">123 Education Ave, NY</p>
+                    </div>
+                    <img id="outPhoto" class="photo-preview" src="" alt="Photo">
+                </div>
+
+                <hr>
+
+                <div class="student-det">
+                    <p>Student Name: <span id="outName">John Doe</span></p>
+                    <p>Roll No: <span id="outRoll">101A</span></p>
+                    <p>Class: <span id="outClass">10th Grade</span></p>
+                    <p>Section: <span id="outSection">A</span></p>
+                </div>
+
+                <table class="result-table" id="outResultTable">
+                    <tr>
+                        <th>Subject</th>
+                        <th>Marks Obtained</th>
+                        <th>Total Marks</th>
+                        <th>Grade</th>
+                    </tr>
+                    <tr id="emptyStatePlaceholder">
+                        <td colspan="4" style="text-align: center; color: #94a3b8; font-style: italic;">
+                            Click "Generate Result" to populate marks
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="summary-box">
+                    <div>Total Marks: <span id="outObtained">0</span> / <span id="outTotalMarks">0</span></div>
+                    <div>Percentage: <span id="outPercent">0.00%</span></div>
+                    <div>Overall Grade: <span id="outGrade">-</span></div>
+                </div>
+
+                <div class="footer-det">
+                    <div class="remarks-text">
+                        <b>Remarks:</b> <span id="outRemarks">Excellent performance, keep it up!</span>
+                    </div>
+                    <div class="signature">
+                        <div class="signature-line"></div>
+                        <p style="font-size: 13px; color: #64748b;">Principal's Signature</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+    
+    <div id="toast" class="toast">Action successful!</div>
+
+    <script>
+        // Initialization
+        document.addEventListener("DOMContentLoaded", () => {
+            // Add a couple of default rows
+            addSubject("Mathematics", 85, 100);
+            addSubject("Science", 92, 100);
+            addSubject("English", 78, 100);
+            
+            // Generate initial view
+            generateResult();
+            
+            checkTheme();
+        });
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Add Subject Row
+        function addSubject(name = "", marks = "", total = "") {
+            const table = document.getElementById("subjectsTable");
+            const row = table.insertRow();
+
+            row.innerHTML = `
+                <td><input type="text" class="sub-name" placeholder="Subject" value="${name}"></td>
+                <td><input type="number" class="sub-marks" placeholder="Obtained" value="${marks}"></td>
+                <td><input type="number" class="sub-total" placeholder="Total" value="${total}"></td>
+                <td><button class="remove-btn" onclick="this.closest('tr').remove()" title="Remove Sub">✖</button></td>
+            `;
+        }
+
+        // Calculate Grade Logic
+        function calcGrade(percent) {
+            if (percent >= 90) return "A+";
+            if (percent >= 80) return "A";
+            if (percent >= 70) return "B";
+            if (percent >= 60) return "C";
+            if (percent >= 50) return "D";
+            return "F";
+        }
+
+        // Generate Result View
+        function generateResult() {
+            // Transfer Text Info
+            document.getElementById("outSchool").innerText = document.getElementById("inSchoolName").value || "School Name";
+            document.getElementById("outAddress").innerText = document.getElementById("inSchoolAddress").value || "Address";
+            document.getElementById("outName").innerText = document.getElementById("inStudentName").value || "Student Name";
+            document.getElementById("outRoll").innerText = document.getElementById("inRoll").value || "-";
+            document.getElementById("outClass").innerText = document.getElementById("inClass").value || "-";
+            document.getElementById("outSection").innerText = document.getElementById("inSection").value || "-";
+            document.getElementById("outRemarks").innerText = document.getElementById("inRemarks").value || "-";
+
+            // Process Marks
+            const rows = document.querySelectorAll("#subjectsTable tr:not(:first-child)");
+            const resultTable = document.getElementById("outResultTable");
+            
+            // Reset table headers
+            resultTable.innerHTML = `
+                <tr>
+                    <th>Subject</th>
+                    <th style="text-align: center;">Marks Obtained</th>
+                    <th style="text-align: center;">Total Marks</th>
+                    <th style="text-align: center;">Grade</th>
+                </tr>
+            `;
+
+            let overallTotal = 0;
+            let overallObtained = 0;
+            let addedRows = 0;
+
+            rows.forEach(row => {
+                const name = row.querySelector(".sub-name").value;
+                const marks = Number(row.querySelector(".sub-marks").value);
+                const total = Number(row.querySelector(".sub-total").value);
+
+                if (!name || total === 0) return;
+
+                const percentage = (marks / total) * 100;
+                const grade = calcGrade(percentage);
+
+                overallTotal += total;
+                overallObtained += marks;
+                addedRows++;
+
+                resultTable.innerHTML += `
+                    <tr>
+                        <td><b>${name}</b></td>
+                        <td style="text-align: center;">${marks}</td>
+                        <td style="text-align: center;">${total}</td>
+                        <td style="text-align: center; font-weight: bold;">${grade}</td>
+                    </tr>
+                `;
+            });
+
+            if (addedRows === 0) {
+                 resultTable.innerHTML += `
+                    <tr>
+                        <td colspan="4" style="text-align: center; color: #94a3b8; font-style: italic;">
+                            No valid subjects added
+                        </td>
+                    </tr>
+                `;
+            }
+
+            // Summary Calculation
+            const overallPercent = overallTotal > 0 ? (overallObtained / overallTotal) * 100 : 0;
+            const overallGrade = overallTotal > 0 ? calcGrade(overallPercent) : "-";
+
+            document.getElementById("outObtained").innerText = overallObtained;
+            document.getElementById("outTotalMarks").innerText = overallTotal;
+            document.getElementById("outPercent").innerText = overallPercent.toFixed(2) + "%";
+            
+            const gradeEl = document.getElementById("outGrade");
+            gradeEl.innerText = overallGrade;
+            // Add some color to final grade
+            if(overallGrade === 'A+' || overallGrade === 'A') gradeEl.style.color = '#10b981';
+            else if(overallGrade === 'F') gradeEl.style.color = '#ef4444';
+            else gradeEl.style.color = '#f59e0b';
+            
+            showToast("Result generated successfully!");
+        }
+
+        // Image Handling
+        document.getElementById("logoInput").onchange = e => {
+            if(e.target.files && e.target.files[0]){
+                const url = URL.createObjectURL(e.target.files[0]);
+                document.getElementById("outLogo").src = url;
+            }
+        };
+
+        document.getElementById("photoInput").onchange = e => {
+            if(e.target.files && e.target.files[0]){
+                const url = URL.createObjectURL(e.target.files[0]);
+                document.getElementById("outPhoto").src = url;
+            }
+        };
+
+        // Download functionality using html2canvas
+        function downloadCard() {
+            // First ensure it's up to date
+            generateResult();
+            showToast("Preparing image download...");
+            
+            const card = document.getElementById("resultCard");
+            const originalBorder = card.style.border;
+            // Clean up visual slightly for download if needed
+            
+            setTimeout(() => {
+                html2canvas(card, {
+                    scale: 2, // High resolution
+                    useCORS: true,
+                    backgroundColor: "#ffffff",
+                    logging: false
+                }).then(canvas => {
+                    let link = document.createElement("a");
+                    link.download = document.getElementById("inStudentName").value.replace(/\\s+/g, '_') + "_ResultCard.png";
+                    link.href = canvas.toDataURL("image/png");
+                    link.click();
+                });
+            }, 500);
+        }
+
+        // Theme Toggling
+        function toggleDark() {
+            document.body.classList.toggle("dark");
+            const isDark = document.body.classList.contains("dark");
+            localStorage.setItem("theme", isDark ? "dark" : "light");
+            updateThemeUI(isDark);
+        }
+
+        function checkTheme() {
+            const savedTheme = localStorage.getItem("theme");
+            if (savedTheme === "dark") {
+                document.body.classList.add("dark");
+                updateThemeUI(true);
+            }
+        }
+
+        function updateThemeUI(isDark) {
+            const icon = document.getElementById("theme-icon");
+            const text = document.getElementById("theme-text");
+            if (isDark) {
+                text.innerText = "Light Mode";
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>';
+            } else {
+                text.innerText = "Dark Mode";
+                icon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>';
+            }
+        }
+
+        // Proper Save Data Logic (using JSON)
+        function saveData() {
+            const data = {
+                schoolName: document.getElementById("inSchoolName").value,
+                schoolAddress: document.getElementById("inSchoolAddress").value,
+                studentName: document.getElementById("inStudentName").value,
+                roll: document.getElementById("inRoll").value,
+                class: document.getElementById("inClass").value,
+                section: document.getElementById("inSection").value,
+                remarks: document.getElementById("inRemarks").value,
+                subjects: []
+            };
+
+            const rows = document.querySelectorAll("#subjectsTable tr:not(:first-child)");
+            rows.forEach(row => {
+                data.subjects.push({
+                    name: row.querySelector(".sub-name").value,
+                    marks: row.querySelector(".sub-marks").value,
+                    total: row.querySelector(".sub-total").value
+                });
+            });
+
+            localStorage.setItem("resultCardData", JSON.stringify(data));
+            showToast("Draft Saved Successfully!");
+        }
+
+        // Proper Load Data Logic
+        function loadData() {
+            const saved = localStorage.getItem("resultCardData");
+            if (!saved) {
+                alert("No saved draft found!");
+                return;
+            }
+
+            try {
+                const data = JSON.parse(saved);
+                
+                document.getElementById("inSchoolName").value = data.schoolName || "";
+                document.getElementById("inSchoolAddress").value = data.schoolAddress || "";
+                document.getElementById("inStudentName").value = data.studentName || "";
+                document.getElementById("inRoll").value = data.roll || "";
+                document.getElementById("inClass").value = data.class || "";
+                document.getElementById("inSection").value = data.section || "";
+                document.getElementById("inRemarks").value = data.remarks || "";
+
+                // Clear current table
+                const table = document.getElementById("subjectsTable");
+                while(table.rows.length > 1) {
+                    table.deleteRow(1);
+                }
+
+                // Add loaded subjects
+                if(data.subjects && data.subjects.length > 0) {
+                    data.subjects.forEach(sub => {
+                        addSubject(sub.name, sub.marks, sub.total);
+                    });
+                } else {
+                    addSubject("","", ""); // Add at least one empty
+                }
+
+                generateResult();
+                showToast("Draft Loaded successfully!");
+
+            } catch(e) {
+                console.error("Error loading data", e);
+                alert("Failed to load saved data.");
+            }
+        }
+    </script>
+</body>
+</html>
